@@ -19,13 +19,13 @@ def check_owner(user_id: int, current_user: dict):
         raise HTTPException(status_code=403, detail="No puedes acceder a otro usuario")
 
 
-@router.get("")
+@router.get("", summary="Listar todos los usuarios (admin)")
 def get_users(admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         return conn.execute(f"SELECT {USER_FIELDS} FROM users ORDER BY id").fetchall()
 
 
-@router.get("/{user_id}")
+@router.get("/{user_id}", summary="Ver un usuario (el propio o admin)")
 def get_user(user_id: int, current_user: dict = Depends(get_current_user)):
     check_owner(user_id, current_user)
 
@@ -37,7 +37,7 @@ def get_user(user_id: int, current_user: dict = Depends(get_current_user)):
     return user
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, summary="Crear un usuario (admin)")
 def create_user(data: UserCreate, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         return conn.execute(
@@ -54,7 +54,7 @@ def create_user(data: UserCreate, admin: dict = Depends(require_admin)):
         ).fetchone()
 
 
-@router.put("/{user_id}")
+@router.put("/{user_id}", summary="Editar el perfil (el propio o admin)")
 def update_user(user_id: int, data: UserUpdate, current_user: dict = Depends(get_current_user)):
     check_owner(user_id, current_user)
 
@@ -73,7 +73,7 @@ def update_user(user_id: int, data: UserUpdate, current_user: dict = Depends(get
     return user
 
 
-@router.delete("/{user_id}")
+@router.delete("/{user_id}", summary="Borrar un usuario (admin)")
 def delete_user(user_id: int, admin: dict = Depends(require_admin)):
     if user_id == admin["id"]:
         raise HTTPException(status_code=400, detail="No te puedes borrar a ti mismo")

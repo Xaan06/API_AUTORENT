@@ -8,13 +8,13 @@ from schemas import BranchData
 router = APIRouter(prefix="/api/branches", tags=["Sucursales"])
 
 
-@router.get("")
+@router.get("", summary="Listar sucursales")
 def get_branches():
     with pool.connection() as conn:
         return conn.execute("SELECT * FROM branches ORDER BY city, name").fetchall()
 
 
-@router.get("/{branch_id}")
+@router.get("/{branch_id}", summary="Ver una sucursal")
 def get_branch(branch_id: int):
     with pool.connection() as conn:
         branch = conn.execute("SELECT * FROM branches WHERE id = %s", (branch_id,)).fetchone()
@@ -24,7 +24,7 @@ def get_branch(branch_id: int):
     return branch
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, summary="Crear una sucursal (admin)")
 def create_branch(data: BranchData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         return conn.execute(
@@ -39,7 +39,7 @@ def create_branch(data: BranchData, admin: dict = Depends(require_admin)):
         ).fetchone()
 
 
-@router.put("/{branch_id}")
+@router.put("/{branch_id}", summary="Editar una sucursal (admin)")
 def update_branch(branch_id: int, data: BranchData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         branch = conn.execute(
@@ -59,7 +59,7 @@ def update_branch(branch_id: int, data: BranchData, admin: dict = Depends(requir
     return branch
 
 
-@router.delete("/{branch_id}")
+@router.delete("/{branch_id}", summary="Borrar una sucursal (admin)")
 def delete_branch(branch_id: int, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         branch = conn.execute("DELETE FROM branches WHERE id = %s RETURNING *", (branch_id,)).fetchone()

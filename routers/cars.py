@@ -19,7 +19,7 @@ CAR_SELECT = """
 
 
 # todos los coches, se puede filtrar por sucursal: /api/cars?branch_id=1
-@router.get("")
+@router.get("", summary="Listar coches")
 def get_cars(branch_id: int | None = None):
     with pool.connection() as conn:
         if branch_id:
@@ -30,8 +30,14 @@ def get_cars(branch_id: int | None = None):
 # coches libres en una sucursal entre dos fechas
 # ejemplo: /api/cars/free?branch_id=1&pickup_at=2026-12-02T10:00:00&return_at=2026-12-05T10:00:00
 # OJO: tiene que ir antes que /{car_id}, si no fastapi pensaria que "free" es un id
-@router.get("/free")
+@router.get("/free", summary="Coches libres entre dos fechas")
 def get_free_cars(branch_id: int, pickup_at: datetime, return_at: datetime):
+    """
+    Coches de una sucursal que no estan en el taller y no tienen ninguna reserva
+    (que no este cancelada) que se cruce con esas fechas.
+
+    Ejemplo de fecha: `2026-12-02T10:00:00`
+    """
     if return_at <= pickup_at:
         raise HTTPException(status_code=400, detail="La devolucion tiene que ser despues de la recogida")
 
@@ -53,7 +59,7 @@ def get_free_cars(branch_id: int, pickup_at: datetime, return_at: datetime):
         ).fetchall()
 
 
-@router.get("/{car_id}")
+@router.get("/{car_id}", summary="Ver un coche")
 def get_car(car_id: int):
     with pool.connection() as conn:
         car = conn.execute(CAR_SELECT + " WHERE car.id = %s", (car_id,)).fetchone()
@@ -63,7 +69,7 @@ def get_car(car_id: int):
     return car
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, summary="Crear un coche (admin)")
 def create_car(data: CarData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         return conn.execute(
@@ -77,7 +83,7 @@ def create_car(data: CarData, admin: dict = Depends(require_admin)):
         ).fetchone()
 
 
-@router.put("/{car_id}")
+@router.put("/{car_id}", summary="Editar un coche (admin)")
 def update_car(car_id: int, data: CarData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         car = conn.execute(
@@ -97,7 +103,7 @@ def update_car(car_id: int, data: CarData, admin: dict = Depends(require_admin))
     return car
 
 
-@router.delete("/{car_id}")
+@router.delete("/{car_id}", summary="Borrar un coche (admin)")
 def delete_car(car_id: int, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         car = conn.execute("DELETE FROM cars WHERE id = %s RETURNING *", (car_id,)).fetchone()

@@ -9,8 +9,14 @@ router = APIRouter(prefix="/api/models", tags=["Modelos"])
 
 
 # catalogo con filtros opcionales, por ejemplo /api/models?category=SUV&fuel=diesel
-@router.get("")
+@router.get("", summary="Catalogo de modelos con filtros")
 def get_models(category: str | None = None, fuel: str | None = None, transmission: str | None = None):
+    """
+    Todos los filtros son opcionales.
+    - **category**: Pequeño, Compacto, SUV, Familiar, Eléctrico
+    - **fuel**: gasoline, diesel, electric
+    - **transmission**: manual, automatic
+    """
     sql = """
         SELECT m.*, c.name AS category
         FROM car_models m
@@ -36,7 +42,7 @@ def get_models(category: str | None = None, fuel: str | None = None, transmissio
         return conn.execute(sql, params).fetchall()
 
 
-@router.get("/{model_id}")
+@router.get("/{model_id}", summary="Ver un modelo")
 def get_model(model_id: int):
     with pool.connection() as conn:
         model = conn.execute(
@@ -54,7 +60,7 @@ def get_model(model_id: int):
     return model
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, summary="Crear un modelo (admin)")
 def create_model(data: ModelData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         return conn.execute(
@@ -69,7 +75,7 @@ def create_model(data: ModelData, admin: dict = Depends(require_admin)):
         ).fetchone()
 
 
-@router.put("/{model_id}")
+@router.put("/{model_id}", summary="Editar un modelo (admin)")
 def update_model(model_id: int, data: ModelData, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         model = conn.execute(
@@ -89,7 +95,7 @@ def update_model(model_id: int, data: ModelData, admin: dict = Depends(require_a
     return model
 
 
-@router.delete("/{model_id}")
+@router.delete("/{model_id}", summary="Borrar un modelo (admin)")
 def delete_model(model_id: int, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         model = conn.execute("DELETE FROM car_models WHERE id = %s RETURNING *", (model_id,)).fetchone()

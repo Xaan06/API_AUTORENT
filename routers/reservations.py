@@ -50,7 +50,7 @@ def calculate_price(conn, data: ReservationData):
 
 
 # el admin ve todas las reservas y el cliente solo las suyas
-@router.get("")
+@router.get("", summary="Listar reservas (las propias, o todas si es admin)")
 def get_reservations(user: dict = Depends(get_current_user)):
     with pool.connection() as conn:
         if user["role"] == "admin":
@@ -60,7 +60,7 @@ def get_reservations(user: dict = Depends(get_current_user)):
         ).fetchall()
 
 
-@router.get("/{reservation_id}")
+@router.get("/{reservation_id}", summary="Ver una reserva")
 def get_reservation(reservation_id: int, user: dict = Depends(get_current_user)):
     with pool.connection() as conn:
         reservation = conn.execute(RESERVATION_SELECT + " WHERE r.id = %s", (reservation_id,)).fetchone()
@@ -74,8 +74,15 @@ def get_reservation(reservation_id: int, user: dict = Depends(get_current_user))
 
 # crear reserva: el usuario sale del token y el precio lo calculamos aqui
 # si el coche ya esta reservado en esas fechas salta el EXCLUDE de la base de datos (409)
-@router.post("", status_code=201)
+@router.post("", status_code=201, summary="Crear una reserva")
 def create_reservation(data: ReservationData, user: dict = Depends(get_current_user)):
+    """
+    La reserva se crea a nombre del usuario del token y el precio lo calcula la API
+    (precio por dia del modelo x dias, cada 24h empezadas cuentan como un dia).
+
+    Errores: 409 si el coche esta en el taller, no esta en esa sucursal
+    o ya esta reservado en esas fechas.
+    """
     with pool.connection() as conn:
         price = calculate_price(conn, data)
 
@@ -92,7 +99,7 @@ def create_reservation(data: ReservationData, user: dict = Depends(get_current_u
 
 
 # modificar una reserva: solo se puede si todavia esta pendiente
-@router.put("/{reservation_id}")
+@router.put("/{reservation_id}", summary="Modificar una reserva pendiente")
 def update_reservation(reservation_id: int, data: ReservationData, user: dict = Depends(get_current_user)):
     with pool.connection() as conn:
         reservation = conn.execute("SELECT * FROM reservations WHERE id = %s", (reservation_id,)).fetchone()
@@ -121,8 +128,12 @@ def update_reservation(reservation_id: int, data: ReservationData, user: dict = 
 
 # cambiar el estado: el admin puede ponerle cualquiera
 # el cliente solo puede cancelar las suyas y solo si todavia no ha recogido el coche
-@router.patch("/{reservation_id}/status")
+@router.patch("/{reservation_id}/status", summary="Cambiar el estado de una reserva")
 def change_status(reservation_id: int, data: StatusData, user: dict = Depends(get_current_user)):
+    """
+    - El **admin** puede poner cualquier estado.
+    - El **cliente** solo puede cancelar sus reservas, y solo si estan `pending` o `confirmed`.
+    """
     with pool.connection() as conn:
         reservation = conn.execute("SELECT * FROM reservations WHERE id = %s", (reservation_id,)).fetchone()
 
@@ -143,7 +154,7 @@ def change_status(reservation_id: int, data: StatusData, user: dict = Depends(ge
         ).fetchone()
 
 
-@router.delete("/{reservation_id}")
+@router.delete("/{reservation_id}", summary="Borrar una reserva (admin)")
 def delete_reservation(reservation_id: int, admin: dict = Depends(require_admin)):
     with pool.connection() as conn:
         reservation = conn.execute(
